@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accessories Stock Manager (Firebase)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1d232b;--muted:#6b7684;--line:#e1e5ea;--accent:#2563eb;--at:#fff;--ok:#15803d;--bad:#dc2626;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#12161b;--card:#1b2128;--text:#e8edf2;--muted:#93a0ae;--line:#2d3640;--accent:#5b92f5;--at:#0b1220;--ok:#4ade80;--bad:#f87171;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px 12px 80px}
+h1{font-size:1.25rem;margin:6px 0 10px}h2{font-size:1rem;margin:14px 0 6px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1;padding:9px 4px;font-size:.85rem}
+nav button.on,.seg button.on{background:var(--accent);color:var(--at);border-color:var(--accent)}
+input,select,button{font:inherit;color:var(--text)}
+input,select{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:9px 12px}
+.p{background:var(--accent);color:var(--at);border-color:var(--accent);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+th,td{padding:5px 3px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.muted{color:var(--muted);font-size:.8rem}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1}
+.hist{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
+.day{display:flex;justify-content:space-between;font-weight:700;margin:12px 0 4px}
+.msg{padding:8px;border-radius:9px;margin-bottom:8px;background:var(--card);border:1px solid var(--line)}
+.err{border-color:var(--bad);color:var(--bad)}
+.hide{display:none}
+.sty{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:12px;margin-bottom:8px;border-radius:12px}
+.big{font-size:1.2rem;font-weight:700;white-space:nowrap}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(40px + env(safe-area-inset-bottom,0px))}
+.ov .in{max-width:720px;margin:0 auto}
+.srow{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.srow .lbl{flex:1;min-width:0}.srow input{width:100px}
+.tag{display:inline-block;background:var(--accent);color:var(--at);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;margin:6px 0 4px}
+.mrow{align-items:center;margin-bottom:4px}.mrow .iname{width:90px;flex:none;font-size:.85rem}
+.mrow input:last-child{width:80px;flex:none}
+label.f{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+</style>
+</head>
+<body>
+<main>
+<h1>📦 Accessories Stock</h1>
+<div id="err" class="msg err hide"></div>
+<nav id="nav"></nav>
+
+<section id="v-stock"></section>
+
+<section id="v-entry" class="hide">
+<div class="card">
+<div class="seg"><button id="tIn">Receive (stock in)</button><button id="tOut">Issue (stock out)</button></div>
+<div id="entMsg"></div>
+<div class="row"><input id="eDate" type="date"></div>
+<label class="f">Style</label><select id="eStyle"></select>
+<label class="f">Color</label><select id="eColor"></select>
+<label class="f">Item</label><select id="eItem"></select>
+<label class="f">Size-wise quantity</label>
+<div id="sizeRows"></div>
+<button class="p" id="eSave" style="width:100%;margin-top:6px">Save entry</button>
+</div>
+</section>
+
+<section id="v-hist" class="hide">
+<div class="row"><select id="hStyle"></select></div>
+<div id="histList"></div>
+</section>
+
+<section id="v-set" class="hide">
+<button class="p" id="newStyle" style="width:100%;margin-bottom:10px">+ New style</button>
+<div id="setList"></div>
+</section>
+</main>
+
+<div id="detail" class="ov hide"><div class="in" id="detailIn"></div></div>
+
+<div id="editor" class="ov hide"><div class="in">
+<div class="row" style="justify-content:space-between;align-items:center"><button id="edBack">← Back</button><button class="p" id="edSave">Save style</button></div>
+<div id="edMsg"></div>
+<label class="f">Style name</label><input id="edName" placeholder="e.g. 18v5577-B10">
+<label class="f">Colors</label><input id="edColors" placeholder="Navy, Black">
+<label class="f">Sizes</label><input id="edSizes" placeholder="XL, 2XL, 3XL">
+<label class="f">Items</label><input id="edItems" placeholder="Long zipper, Short zipper, 2cm Tape, Label">
+<button id="edBuild" style="width:100%;margin:10px 0">Build table</button>
+<div id="matrix"></div>
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, deleteDoc, updateDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBlwp_jcWMxjGFcIZZsEMI-eAtuDlmXh5E",
+  authDomain: "aces-9120f.firebaseapp.com",
+  projectId: "aces-9120f",
+  storageBucket: "aces-9120f.firebasestorage.app",
+  messagingSenderId: "557407494360",
+  appId: "1:557407494360:web:0ff1b06d514594617b77ad"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const C_STYLES = "bom_styles", C_LOG = "stock_log";
+
+var D = {styles:[], log:[]};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function norm(s){return s.trim()}
+function showErr(e){var b=$("err");b.textContent="Firebase error: "+(e&&e.message?e.message:e)+" (Firestore database ar Rules check koro)";b.classList.remove("hide")}
+function sty(id){return D.styles.filter(function(s){return s.id===id})[0]}
+function PK(c,z,it){return [c,z,it].join("|")}
+
+onSnapshot(collection(db,C_STYLES),function(s){
+  $("err").classList.add("hide");
+  D.styles=s.docs.map(function(x){var o=x.data();o.id=x.id;o.colors=o.colors||[];o.sizes=o.sizes||[];o.items=o.items||[];o.plan=o.plan||{};return o});
+  D.styles.sort(function(a,b){return a.name.localeCompare(b.name)});
+  renderAll();
+},showErr);
+onSnapshot(collection(db,C_LOG),function(s){
+  D.log=s.docs.map(function(x){var o=x.data();o.id=x.id;return o});
+  renderAll();
+},showErr);
+
+var tab="stock",type="in",delId=null,openStyle=null,delStyle=null,lastSig="";
+var TABS=[["stock","Stock"],["entry","Entry"],["hist","History"],["set","Settings"]];
+
+function stock(){
+  var m={};
+  D.log.forEach(function(l){
+    var k=[l.s,l.a,l.c.toLowerCase(),l.z.toLowerCase()].join("|");
+    if(!m[k])m[k]={i:0,o:0};
+    if(l.t==="in")m[k].i+=l.q;else m[k].o+=l.q;
+  });
+  return m;
+}
+function sv(st,s,a,c,z){return st[[s,a,c.toLowerCase(),z.toLowerCase()].join("|")]||{i:0,o:0}}
+function avail(s,a,c,z){var r=sv(stock(),s,a,c,z);return r.i-r.o}
+function opts(list,sel,all){
+  return(all?'<option value="all">'+all+'</option>':"")+list.map(function(x){return'<option value="'+x.id+'"'+(x.id===sel?" selected":"")+">"+esc(x.name)+"</option>"}).join("");
+}
+function sopts(arr,sel){return arr.map(function(v){return'<option'+(v===sel?" selected":"")+">"+esc(v)+"</option>"}).join("")}
+
+function renderNav(){
+  $("nav").innerHTML=TABS.map(function(t){return'<button data-t="'+t[0]+'" class="'+(t[0]===tab?"on":"")+'">'+t[1]+"</button>"}).join("");
+  TABS.forEach(function(t){$("v-"+t[0]).classList.toggle("hide",t[0]!==tab)});
+}
+
+function renderStock(){
+  if(!D.styles.length){$("v-stock").innerHTML="";return}
+  $("v-stock").innerHTML=D.styles.map(function(s){
+    var logs=D.log.filter(function(l){return l.s===s.id}),bal=0;
+    logs.forEach(function(l){bal+=l.t==="in"?l.q:-l.q});
+    var sum=s.items.map(function(it){var b=0;logs.forEach(function(l){if(l.a===it)b+=l.t==="in"?l.q:-l.q});return esc(it)+" "+b}).join(" · ");
+    return'<button class="sty card" data-open="'+s.id+'"><span><b>'+esc(s.name)+'</b><br><span class="muted">'+sum+'</span></span><span class="big '+(bal<=0?"bad":"ok")+'">'+bal+" ›</span></button>";
+  }).join("");
+}
+
+function renderDetail(){
+  var d=$("detail"),s=openStyle&&sty(openStyle);
+  if(!s){openStyle=null;d.classList.add("hide");return}
+  var st=stock(),tot=0;
+  var h="";
+  s.items.forEach(function(it){
+    var ni=0,ti=0,to=0,rows="";
+    s.colors.forEach(function(c){s.sizes.forEach(function(z){
+      var p=s.plan[PK(c,z,it)]||{},r=sv(st,s.id,it,c,z),b=r.i-r.o,n=p.q||0;
+      ni+=n;ti+=r.i;to+=r.o;
+      rows+="<tr><td>"+esc(c)+" "+esc(z)+"</td><td>"+esc(p.sp||"")+"</td><td>"+n+"</td><td>"+r.i+"</td><td>"+r.o+'</td><td class="'+(r.i===0&&r.o===0?"muted":b<=0?"bad":"ok")+'">'+b+"</td></tr>";
+    })});
+    tot+=ti-to;
+    h+='<div class="card"><h2 style="margin-top:0">'+esc(it)+"</h2><table><tr><th>Color/Size</th><th>Spec</th><th>Need</th><th>In</th><th>Out</th><th>Stock</th></tr>"+rows+'<tr><th colspan="2">Total</th><th>'+ni+"</th><th>"+ti+"</th><th>"+to+"</th><th>"+(ti-to)+"</th></tr></table></div>";
+  });
+  var recent=D.log.filter(function(l){return l.s===s.id}).sort(function(x,y){return x.d<y.d?1:x.d>y.d?-1:0}).slice(0,15);
+  if(recent.length)h+='<h2>Recent history</h2><div class="card">'+recent.map(function(l){return'<div class="hist"><div><b class="'+(l.t==="out"?"bad":"ok")+'">'+(l.t==="out"?"−":"+")+l.q+"</b> "+esc(l.a)+' <span class="muted">'+esc(l.c)+" · "+esc(l.z)+'</span></div><span class="muted">'+l.d+"</span></div>"}).join("")+"</div>";
+  $("detailIn").innerHTML='<div class="row" style="align-items:center;justify-content:space-between"><button id="back">← Back</button><b class="big">Balance: '+tot+"</b></div><h1>"+esc(s.name)+"</h1>"+h;
+  d.classList.remove("hide");
+}
+
+function renderSet(){
+  $("setList").innerHTML=D.styles.length?D.styles.map(function(s){
+    return'<div class="card"><b>'+esc(s.name)+'</b><div class="muted">'+esc(s.colors.join(", "))+" · "+esc(s.sizes.join(", "))+"<br>"+esc(s.items.join(", "))+'</div><div class="row" style="margin-top:8px"><button data-edit="'+s.id+'" style="flex:1">Edit</button><button data-dels="'+s.id+'" style="flex:1">'+(delStyle===s.id?"Sure? Delete":"Delete")+"</button></div></div>";
+  }).join(""):"";
+}
+
+function sizeRowsFor(s,c,it){
+  return s.sizes.map(function(z){
+    return'<div class="srow"><div class="lbl"><b>'+esc(z)+'</b><br><span class="muted" data-hint="'+esc(z)+'"></span></div><input class="qt" type="number" min="1" data-z="'+esc(z)+'" placeholder="Qty"></div>';
+  }).join("");
+}
+function renderEntry(){
+  $("eStyle").innerHTML=opts(D.styles,$("eStyle").value);
+  var s=sty($("eStyle").value);
+  $("tIn").classList.toggle("on",type==="in");$("tOut").classList.toggle("on",type==="out");
+  if(!$("eDate").value)$("eDate").value=today();
+  if(!s){$("eColor").innerHTML="";$("eItem").innerHTML="";$("sizeRows").innerHTML="";lastSig="";return}
+  $("eColor").innerHTML=sopts(s.colors,$("eColor").value);
+  $("eItem").innerHTML=sopts(s.items,$("eItem").value);
+  var sig=[s.id,s.sizes.join(",")].join("|");
+  if(sig!==lastSig){$("sizeRows").innerHTML=sizeRowsFor(s);lastSig=sig}
+  updHints();
+}
+function updHints(){
+  var s=sty($("eStyle").value);if(!s)return;
+  var c=$("eColor").value,it=$("eItem").value,st=stock();
+  $("sizeRows").querySelectorAll("[data-hint]").forEach(function(el){
+    var z=el.getAttribute("data-hint"),p=s.plan[PK(c,z,it)]||{},r=sv(st,s.id,it,c,z);
+    el.textContent=(p.sp?p.sp+" · ":"")+(type==="in"?"need "+(p.q||0)+" · received "+r.i:"stock "+(r.i-r.o));
+  });
+}
+
+function renderHist(){
+  var hv=$("hStyle").value||"all";
+  $("hStyle").innerHTML=opts(D.styles,hv,"All styles");
+  var rows=D.log.filter(function(l){return hv==="all"||l.s===hv}).slice().sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
+  if(!rows.length){$("histList").innerHTML="";return}
+  var days={},order=[];
+  rows.forEach(function(l){if(!days[l.d]){days[l.d]=[];order.push(l.d)}days[l.d].push(l)});
+  var h="";
+  order.forEach(function(d){
+    var o=0,i=0;days[d].forEach(function(l){if(l.t==="out")o+=l.q;else i+=l.q});
+    h+='<div class="day"><span>'+d+'</span><span class="muted">In '+i+" · Out "+o+"</span></div>";
+    days[d].forEach(function(l){
+      var s=sty(l.s);
+      h+='<div class="hist"><div><b class="'+(l.t==="out"?"bad":"ok")+'">'+(l.t==="out"?"−":"+")+l.q+"</b> "+esc(l.a)+' <span class="muted">'+esc(s?s.name:"?")+" · "+esc(l.c)+" · "+esc(l.z)+'</span></div><button data-del="'+l.id+'">'+(delId===l.id?"Sure?":"🗑")+"</button></div>";
+    });
+  });
+  $("histList").innerHTML=h;
+}
+
+function renderAll(){renderNav();renderStock();renderDetail();renderSet();renderEntry();renderHist()}
+
+/* ---------- Style editor ---------- */
+var ED=null,built="";
+function listOf(str,re){var seen={},out=[];str.split(re).forEach(function(x){x=norm(x).replace(/\|/g,"");if(x&&!seen[x.toLowerCase()]){seen[x.toLowerCase()]=1;out.push(x)}});return out}
+function readLists(){
+  ED.name=norm($("edName").value).replace(/\|/g,"");
+  ED.colors=listOf($("edColors").value,/[,\n]+/);
+  ED.sizes=listOf($("edSizes").value.toUpperCase(),/[,\s]+/);
+  ED.items=listOf($("edItems").value,/[,\n]+/);
+}
+function sigOf(){return JSON.stringify([ED.colors,ED.sizes,ED.items])}
+function collect(){
+  $("matrix").querySelectorAll("input[data-k]").forEach(function(i){
+    var k=i.getAttribute("data-k");ED.plan[k]=ED.plan[k]||{};
+    if(i.getAttribute("data-f")==="sp")ED.plan[k].sp=norm(i.value);else ED.plan[k].q=parseInt(i.value,10)||0;
+  });
+}
+function renderMatrix(){
+  var h="";
+  ED.colors.forEach(function(c){
+    h+='<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(c)+'</b>'+(ED.colors.length>1?'<button data-copy="'+esc(c)+'">Copy to all colors</button>':"")+"</div>";
+    ED.sizes.forEach(function(z){
+      h+='<span class="tag">'+esc(z)+"</span>";
+      ED.items.forEach(function(it){
+        var k=PK(c,z,it),p=ED.plan[k]||{};
+        h+='<div class="row mrow"><span class="iname">'+esc(it)+'</span><input data-k="'+esc(k)+'" data-f="sp" placeholder="Spec (52cm)" value="'+esc(p.sp||"")+'"><input data-k="'+esc(k)+'" data-f="q" type="number" min="0" placeholder="Qty" value="'+(p.q||"")+'"></div>';
+      });
+    });
+    h+="</div>";
+  });
+  $("matrix").innerHTML=h||"";
+  built=sigOf();
+}
+function openEditor(s){
+  ED=s?{id:s.id,name:s.name,colors:s.colors.slice(),sizes:s.sizes.slice(),items:s.items.slice(),plan:JSON.parse(JSON.stringify(s.plan))}:{id:null,name:"",colors:[],sizes:[],items:[],plan:{}};
+  $("edName").value=ED.name;$("edColors").value=ED.colors.join(", ");$("edSizes").value=ED.sizes.join(", ");$("edItems").value=ED.items.join(", ");
+  $("edMsg").innerHTML="";renderMatrix();$("editor").classList.remove("hide");$("editor").scrollTop=0;
+}
+$("newStyle").onclick=function(){openEditor(null)};
+$("edBack").onclick=function(){$("editor").classList.add("hide")};
+$("edBuild").onclick=function(){collect();readLists();renderMatrix()};
+$("matrix").onclick=function(e){
+  var c=e.target.getAttribute("data-copy");if(!c)return;
+  collect();
+  ED.colors.forEach(function(c2){if(c2===c)return;ED.sizes.forEach(function(z){ED.items.forEach(function(it){
+    var src=ED.plan[PK(c,z,it)];if(src)ED.plan[PK(c2,z,it)]={sp:src.sp,q:src.q};
+  })})});
+  renderMatrix();
+};
+$("edSave").onclick=async function(){
+  function say(t){$("edMsg").innerHTML='<div class="msg">'+t+"</div>"}
+  collect();readLists();
+  if(!ED.name||!ED.colors.length||!ED.sizes.length||!ED.items.length){say("Style name, kom-e ekta color, size ar item dao.");return}
+  if(sigOf()!==built){renderMatrix();say("Color/size/item bodleche, table update holo. Spec ar qty dekhe abar Save chapo.");return}
+  var plan={};
+  ED.colors.forEach(function(c){ED.sizes.forEach(function(z){ED.items.forEach(function(it){
+    var k=PK(c,z,it),p=ED.plan[k];if(p&&(p.sp||p.q))plan[k]={sp:p.sp||"",q:p.q||0};
+  })})});
+  var data={name:ED.name,colors:ED.colors,sizes:ED.sizes,items:ED.items,plan:plan};
+  try{
+    if(ED.id)await updateDoc(doc(db,C_STYLES,ED.id),data);
+    else{data.created=serverTimestamp();await addDoc(collection(db,C_STYLES),data)}
+    $("editor").classList.add("hide");
+  }catch(e){showErr(e);say("Save hoyni, upore error dekho.")}
+};
+$("setList").onclick=async function(e){
+  var ed=e.target.getAttribute("data-edit"),dl=e.target.getAttribute("data-dels");
+  if(ed){openEditor(sty(ed));return}
+  if(dl){
+    if(delStyle===dl){
+      delStyle=null;
+      try{await Promise.all(D.log.filter(function(l){return l.s===dl}).map(function(l){return deleteDoc(doc(db,C_LOG,l.id))}));await deleteDoc(doc(db,C_STYLES,dl))}catch(err){showErr(err)}
+    }else{delStyle=dl;renderSet()}
+  }
+};
+
+/* ---------- Navigation and entry ---------- */
+$("nav").onclick=function(e){var t=e.target.getAttribute("data-t");if(t){tab=t;renderAll()}};
+$("v-stock").onclick=function(e){var b=e.target.closest("[data-open]");if(b){openStyle=b.getAttribute("data-open");renderDetail();$("detail").scrollTop=0}};
+$("detail").onclick=function(e){if(e.target.id==="back"){openStyle=null;renderDetail()}};
+$("tIn").onclick=function(){type="in";renderEntry()};
+$("tOut").onclick=function(){type="out";renderEntry()};
+$("eStyle").onchange=function(){lastSig="";renderEntry()};
+$("eColor").onchange=updHints;$("eItem").onchange=updHints;
+
+$("eSave").onclick=async function(){
+  var s=sty($("eStyle").value),c=$("eColor").value,it=$("eItem").value,d=$("eDate").value;
+  function say(t){$("entMsg").innerHTML='<div class="msg">'+t+"</div>"}
+  if(!s||!c||!it||!d){say("Style, color, item ar date dao.");return}
+  var list=[];
+  $("sizeRows").querySelectorAll(".qt").forEach(function(i){var q=parseInt(i.value,10);if(q>0)list.push({z:i.getAttribute("data-z"),q:q})});
+  if(!list.length){say("Kom-e ekta size-e quantity dao.");return}
+  if(type==="out"){
+    for(var i=0;i<list.length;i++){
+      var av=avail(s.id,it,c,list[i].z);
+      if(list[i].q>av){say("Size "+esc(list[i].z)+"-er stock kom. Available: "+av);return}
+    }
+  }
+  try{
+    await Promise.all(list.map(function(r){return addDoc(collection(db,C_LOG),{d:d,t:type,s:s.id,a:it,c:c,z:r.z,q:r.q,created:serverTimestamp()})}));
+    $("sizeRows").querySelectorAll(".qt").forEach(function(i){i.value=""});
+    say("Saved: "+list.map(function(r){return esc(r.z)+" "+r.q}).join(", "));
+  }catch(e){showErr(e)}
+};
+
+$("hStyle").onchange=renderHist;
+$("histList").onclick=async function(e){
+  var id=e.target.getAttribute("data-del");if(!id)return;
+  if(delId===id){delId=null;try{await deleteDoc(doc(db,C_LOG,id))}catch(err){showErr(err)}}
+  else{delId=id;renderHist()}
+};
+renderAll();
+</script>
+</body>
+</html>
